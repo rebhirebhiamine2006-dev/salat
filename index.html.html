@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نور | الإصدار الاحترافي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #020408;
+            --card-blue: #0a1120;
+            --accent-cyan: #00d2ff;
+            --accent-gold: #c5a059;
+            --text-white: #e2e8f0;
+            --active-row: rgba(0, 210, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-white);
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-container { max-width: 450px; width: 100%; }
+
+        /* Header & Dates */
+        .header-box {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+
+        .logo { font-family: 'Amiri', serif; font-size: 3.5rem; color: var(--accent-cyan); margin: 0; text-shadow: 0 0 25px rgba(0, 210, 255, 0.5); }
+        
+        .date-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+            font-size: 0.95rem;
+            color: var(--accent-gold);
+        }
+
+        /* Glass Cards */
+        .card {
+            background: var(--card-blue);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+
+        /* Prayer Times */
+        .prayer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            border-radius: 10px;
+        }
+        .prayer-row.next-prayer {
+            background: var(--active-row);
+            border: 1px solid var(--accent-cyan);
+            transform: scale(1.02);
+        }
+        .prayer-row:last-child { border: none; }
+        .p-name { font-weight: 400; font-size: 1.1rem; }
+        .p-time { color: var(--accent-cyan); font-weight: bold; font-family: 'Cairo', sans-serif; font-size: 1.2rem; }
+
+        /* Compass */
+        .compass-area {
+            text-align: center;
+            padding: 10px;
+        }
+        .compass-circle {
+            width: 150px;
+            height: 150px;
+            border: 2px dashed var(--accent-gold);
+            border-radius: 50%;
+            margin: 0 auto;
+            position: relative;
+            background: radial-gradient(circle, #0f2347 0%, #020408 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .compass-circle::before {
+            content: 'N';
+            position: absolute;
+            top: 5px;
+            color: var(--accent-gold);
+            font-weight: bold;
+        }
+        #needle {
+            position: absolute;
+            width: 4px;
+            height: 70px;
+            background: linear-gradient(to top, transparent 50%, #ff4b2b 50%, var(--accent-cyan) 100%);
+            border-radius: 4px;
+            transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.6);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent-cyan), #0072ff);
+            border: none;
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-family: 'Cairo';
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3);
+        }
+
+        #status-msg {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 10px;
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid var(--accent-cyan);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="header-box">
+        <h1 class="logo">نُور</h1>
+        <div class="date-container">
+            <span id="hijri-date">تحميل التاريخ...</span>
+            <span style="color: var(--accent-gold);">•</span>
+            <span id="gregorian-date">-- / -- / ----</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div id="prayer-list">
+            <div class="loading-spinner"></div>
+            <p style="text-align:center; font-size: 0.9rem;">جاري تحديد موقعك وتحديث المواقيت...</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="compass-area">
+            <div class="compass-circle">
+                <div id="needle"></div>
+            </div>
+            <p id="qibla-status" style="margin-top:15px; font-size:0.9rem">بانتظار إحداثيات الموقع...</p>
+            <button onclick="initApp()">تحديث البيانات الآن</button>
+            <p id="status-msg">سيطلب المتصفح إذناً للوصول إلى GPS</p>
+        </div>
+    </div>
+
+    <div class="card" style="text-align:center; border-right: 4px solid var(--accent-gold); background: rgba(197, 160, 89, 0.05);">
+        <h4 style="color:var(--accent-gold); margin:0 0 10px 0;">ذكر اليوم</h4>
+        <p id="azkar" style="font-size: 1.1rem; line-height: 1.6; margin: 0;">"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ ، سُبْحَانَ اللَّهِ الْعَظِيمِ"</p>
+    </div>
+</div>
+
+<script>
+    const KAABA_LAT = 21.422487;
+    const KAABA_LNG = 39.826206;
+
+    // دالة لتنسيق الوقت من صيغة 24 ساعة إلى 12 ساعة
+    function formatTime(time24) {
+        let [hours, minutes] = time24.split(':');
+        hours = parseInt(hours);
+        const period = hours >= 12 ? 'م' : 'ص';
+        hours = hours % 12 || 12;
+        return `${hours}:${minutes} ${period}`;
+    }
+
+    // دالة لتحديد الصلاة القادمة
+    function getNextPrayer(timings) {
+        const now = new Date();
+        const prayers = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+        for (let p of prayers) {
+            const [h, m] = timings[p].split(':');
+            const pTime = new Date();
+            pTime.setHours(h, m, 0);
+            if (pTime > now) return p;
+        }
+        return 'Fajr'; // إذا انتهت صلوات اليوم فالقادمة هي الفجر
+    }
+
+    async function initApp() {
+        if (!navigator.geolocation) {
+            alert("متصفحك لا يدعم تحديد الموقع");
+            return;
+        }
+
+        document.getElementById('status-msg').innerText = "جاري الاتصال بالأقمار الصناعية...";
+
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            const { latitude, longitude } = pos.coords;
+            
+            try {
+                // استخدام API لجلب المواقيت بناءً على الإحداثيات
+                const response = await fetch(`https://api.aladhan.com/v1/timings?latitude=${latitude}&longitude=${longitude}&method=4`);
+                const result = await response.json();
+                const data = result.data;
+
+                // 1. تحديث التواريخ
+                document.getElementById('gregorian-date').innerText = data.date.readable;
+                document.getElementById('hijri-date').innerText = `${data.date.hijri.day} ${data.date.hijri.month.ar} ${data.date.hijri.year}`;
+
+                // 2. تحديث المواقيت
+                const timings = data.timings;
+                const nextPrayerKey = getNextPrayer(timings);
+                const pList = document.getElementById('prayer-list');
+                const namesAr = { Fajr: "الفجر", Sunrise: "الشروق", Dhuhr: "الظهر", Asr: "العصر", Maghrib: "المغرب", Isha: "العشاء" };
+                
+                pList.innerHTML = '';
+                for (let key in namesAr) {
+                    const isNext = key === nextPrayerKey;
+                    pList.innerHTML += `
+                        <div class="prayer-row ${isNext ? 'next-prayer' : ''}">
+                            <span class="p-name">${namesAr[key]} ${isNext ? ' <small>(التالية)</small>' : ''}</span>
+                            <span class="p-time">${formatTime(timings[key])}</span>
+                        </div>
+                    `;
+                }
+
+                // 3. حساب القبلة
+                const qiblaAngle = calculateQibla(latitude, longitude);
+                document.getElementById('needle').style.transform = `rotate(${qiblaAngle}deg)`;
+                document.getElementById('qibla-status').innerText = `اتجاه القبلة: ${Math.round(qiblaAngle)}° من الشمال`;
+                document.getElementById('status-msg').innerText = "تم تحديث البيانات بنجاح";
+
+            } catch (error) {
+                document.getElementById('status-msg').innerText = "فشل في جلب البيانات، تحقق من الإنترنت";
+            }
+        }, (err) => {
+            document.getElementById('status-msg').innerText = "يرجى السماح بالوصول للموقع لتحديد المواقيت";
+        }, { enableHighAccuracy: true });
+    }
+
+    function calculateQibla(lat, lng) {
+        const phiK = KAABA_LAT * Math.PI / 180;
+        const lambdaK = KAABA_LNG * Math.PI / 180;
+        const phi = lat * Math.PI / 180;
+        const lambda = lng * Math.PI / 180;
+        const qibla = Math.atan2(Math.sin(lambdaK - lambda), Math.cos(phi) * Math.tan(phiK) - Math.sin(phi) * Math.cos(lambdaK - lambda));
+        return (qibla * 180 / Math.PI + 360) % 360;
+    }
+
+    window.onload = initApp;
+</script>
+
+</body>
+</html>
